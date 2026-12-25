@@ -1,4 +1,4 @@
-const API_URL = 'https://script.google.com/macros/s/DEPLOYMENT_ID/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzXHYTgJByiok07uRLSJdFge9a6Ygzy4eFlull39Tz38o2OruqOZKSaMANhO24muZlWUw/exec';
 
 const tanggalInput = document.getElementById('tanggal');
 const form = document.getElementById('kasForm');
