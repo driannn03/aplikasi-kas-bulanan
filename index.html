@@ -9,12 +9,15 @@
     body { background-color: #f4f6f9; }
     .card-summary { border-radius: 12px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
     .table-container { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .badge-kategori { background-color: #e9ecef; color: #495057; font-weight: 500; }
+    .preview-thumb { max-height: 80px; border-radius: 6px; object-fit: cover; margin-top: 6px; }
   </style>
 </head>
 <body>
-<div class="container py-4" style="max-width: 900px;">
+<div class="container py-4" style="max-width: 1050px;">
   <h3 class="text-center mb-4 fw-bold text-primary">Aplikasi Catatan Kas</h3>
 
+  <!-- Ringkasan Saldo -->
   <div class="row g-3 mb-4">
     <div class="col-md-4">
       <div class="card card-summary bg-success text-white p-3">
@@ -36,28 +39,41 @@
     </div>
   </div>
 
+  <!-- Notifikasi Inline -->
+  <div id="notifArea"></div>
+
+  <!-- Form Tambah Transaksi -->
   <div class="card card-summary p-4 mb-4">
     <h5 class="mb-3">Tambah Transaksi Baru</h5>
     <form id="kasForm">
       <div class="row g-3">
         <div class="col-md-3">
-          <label class="form-label">Tanggal</label>
+          <label for="tanggal" class="form-label">Tanggal</label>
           <input type="date" id="tanggal" class="form-control" required>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Tipe</label>
+          <label for="tipe" class="form-label">Tipe</label>
           <select id="tipe" class="form-select" required>
             <option value="Masuk">Uang Masuk</option>
             <option value="Keluar">Uang Keluar</option>
           </select>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Nominal (Rp)</label>
-          <input type="number" id="nominal" class="form-control" min="1" placeholder="50000" required>
+          <label for="kategori" class="form-label">Kategori</label>
+          <select id="kategori" class="form-select" required></select>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Keterangan</label>
-          <input type="text" id="keterangan" class="form-control" placeholder="Beli alat / Jasa" required>
+          <label for="nominal" class="form-label">Nominal (Rp)</label>
+          <input type="number" id="nominal" class="form-control" min="1" placeholder="50000" required>
+        </div>
+        <div class="col-md-6">
+          <label for="keterangan" class="form-label">Keterangan</label>
+          <input type="text" id="keterangan" class="form-control" placeholder="Contoh: Beli alat / Pembayaran COD" required>
+        </div>
+        <div class="col-md-6">
+          <label for="bukti" class="form-label">Upload Gambar / Struk (Opsional)</label>
+          <input type="file" id="bukti" class="form-control" accept="image/*">
+          <small class="text-muted">Maksimal disarankan 2MB (JPG/PNG).</small>
         </div>
       </div>
       <div class="mt-3 text-end">
@@ -66,6 +82,7 @@
     </form>
   </div>
 
+  <!-- Tabel Riwayat Transaksi -->
   <div class="table-container">
     <h5 class="mb-3">Riwayat Transaksi</h5>
     <div class="table-responsive">
@@ -74,19 +91,88 @@
           <tr>
             <th>Tanggal</th>
             <th>Tipe</th>
+            <th>Kategori</th>
             <th>Keterangan</th>
             <th class="text-end">Nominal</th>
+            <th class="text-center">Bukti</th>
             <th class="text-center">Aksi</th>
           </tr>
         </thead>
         <tbody id="tabelBody">
-          <tr><td colspan="5" class="text-center text-muted">Memuat data...</td></tr>
+          <tr><td colspan="7" class="text-center text-muted">Memuat data...</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 </div>
 
-<script src="app.js"></script>
+<!-- Modal Edit Transaksi -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form id="editForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Transaksi</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editId">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="editTanggal" class="form-label">Tanggal</label>
+              <input type="date" id="editTanggal" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label for="editTipe" class="form-label">Tipe</label>
+              <select id="editTipe" class="form-select" required>
+                <option value="Masuk">Uang Masuk</option>
+                <option value="Keluar">Uang Keluar</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label for="editKategori" class="form-label">Kategori</label>
+              <select id="editKategori" class="form-select" required></select>
+            </div>
+            <div class="col-md-6">
+              <label for="editNominal" class="form-label">Nominal (Rp)</label>
+              <input type="number" id="editNominal" class="form-control" min="1" required>
+            </div>
+            <div class="col-md-6">
+              <label for="editKeterangan" class="form-label">Keterangan</label>
+              <input type="text" id="editKeterangan" class="form-control" required>
+            </div>
+            <div class="col-md-12">
+              <label for="editBukti" class="form-label">Ganti Gambar / Struk (Kosongkan jika tidak diubah)</label>
+              <input type="file" id="editBukti" class="form-control" accept="image/*">
+              <div id="editBuktiInfo" class="small text-muted mt-1"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" id="btnSaveEdit" class="btn btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center py-4">
+        <p class="mb-3 fw-semibold">Yakin ingin menghapus transaksi ini?</p>
+        <div class="d-flex justify-content-center gap-2">
+          <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="button" id="btnConfirmDelete" class="btn btn-danger btn-sm px-3">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
