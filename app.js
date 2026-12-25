@@ -3,7 +3,7 @@
  * Fitur: Kategori Dinamis, Upload Gambar/Struk (Base64), Edit & Hapus Transaksi (Bootstrap Modal)
  */
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbyOWMxvcwXy_GJV2pzedIgpBGrGwIfMr8aBRtEBTjEmLAnLdKFbw34kXYy0p9CVLL7kzw/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxamwhZKS9R2VvQqwZs_vvv03tDxADWiKNil8S0Kn8YGlQgBzZHFeWCqpg2NSDurUkkcA/exec';
 
 // Daftar Kategori berdasarkan Tipe Transaksi
 const KATEGORI_LIST = {
@@ -40,6 +40,16 @@ const totalKeluarEl = document.getElementById('totalKeluar');
 const saldoAkhirEl = document.getElementById('saldoAkhir');
 const notifArea = document.getElementById('notifArea');
 
+// Referensi Elemen DOM Tab Data Gaji & Sisa
+const tanggalGajianInput = document.getElementById('tanggalGajian');
+const infoPeriodeBerjalanEl = document.getElementById('infoPeriodeBerjalan');
+const gajiPeriodeIniEl = document.getElementById('gajiPeriodeIni');
+const keluarPeriodeIniEl = document.getElementById('keluarPeriodeIni');
+const sisaPeriodeIniEl = document.getElementById('sisaPeriodeIni');
+const persenSaveIniEl = document.getElementById('persenSaveIni');
+const totalSaveSemuaEl = document.getElementById('totalSaveSemua');
+const tabelGajiBody = document.getElementById('tabelGajiBody');
+
 // Referensi Elemen DOM Modal Edit
 const editModalEl = document.getElementById('editModal');
 const editModal = new bootstrap.Modal(editModalEl);
@@ -62,29 +72,24 @@ const btnConfirmDelete = document.getElementById('btnConfirmDelete');
 let dataTransaksi = [];
 let pendingDeleteId = null;
 
-// Lepas fokus sebelum modal ditutup agar tidak memicu warning aria-hidden
-[editModalEl, deleteModalEl].forEach((modalEl) => {
-  if (modalEl) {
-    modalEl.addEventListener('hide.bs.modal', () => {
-      if (document.activeElement && modalEl.contains(document.activeElement)) {
-        document.activeElement.blur();
-      }
-    });
-  }
-});
-
 // Set tanggal hari ini secara default
 if (tanggalInput) {
   tanggalInput.valueAsDate = new Date();
 }
 
-/**
- * Mengambil nilai kategori secara aman (mendukung variasi huruf besar/kecil).
- */
-function getKategoriItem(item) {
-  const raw = item?.kategori ?? item?.Kategori ?? '';
-  const cleaned = String(raw).trim();
-  return cleaned || '-';
+// Muat preferensi tanggal gajian dari localStorage
+const savedTanggalGajian = Number(localStorage.getItem('tanggalGajian'));
+if (tanggalGajianInput && savedTanggalGajian >= 1 && savedTanggalGajian <= 31) {
+  tanggalGajianInput.value = savedTanggalGajian;
+}
+if (tanggalGajianInput) {
+  tanggalGajianInput.addEventListener('change', () => {
+    let tgl = Number(tanggalGajianInput.value) || 25;
+    tgl = Math.max(1, Math.min(31, tgl));
+    tanggalGajianInput.value = tgl;
+    localStorage.setItem('tanggalGajian', String(tgl));
+    renderDataGaji(dataTransaksi);
+  });
 }
 
 /**
@@ -237,7 +242,6 @@ function renderData(data) {
     data.forEach((item) => {
       const nominal = Number(item.nominal) || 0;
       const pemasukan = isPemasukan(item.tipe);
-      const kategori = getKategoriItem(item);
 
       if (pemasukan) masuk += nominal;
       else keluar += nominal;
@@ -251,7 +255,7 @@ function renderData(data) {
       tr.innerHTML = `
         <td>${escapeHtml(item.tanggal)}</td>
         <td><span class="badge ${badgeClass}">${escapeHtml(item.tipe)}</span></td>
-        <td><span class="badge badge-kategori">${escapeHtml(kategori)}</span></td>
+        <td><span class="badge badge-kategori">${escapeHtml(item.kategori || '-')}</span></td>
         <td>${escapeHtml(item.keterangan)}</td>
         <td class="text-end fw-semibold">${formatRupiah(nominal)}</td>
         <td class="text-center">${buktiHtml}</td>
@@ -270,6 +274,126 @@ function renderData(data) {
   if (totalMasukEl) totalMasukEl.innerText = formatRupiah(masuk);
   if (totalKeluarEl) totalKeluarEl.innerText = formatRupiah(keluar);
   if (saldoAkhirEl) saldoAkhirEl.innerText = formatRupiah(masuk - keluar);
+
+  // Perbarui rekap pada tab Data Gaji & Sisa
+  renderDataGaji(data);
+}
+
+/**
+ * Menghitung kunci & rentang tanggal periode gaji berdasarkan tanggal gajian.
+ */
+function getPeriodeInfo(dateStr, payDay) {
+  const parts = String(dateStr || '').split('-');
+  if (parts.length !== 3) return null;
+  const y = Number(parts[0]);
+  const m = Number(parts[1]); // 1-12
+  const d = Number(parts[2]);
+  if (!y || !m || !d) return null;
+
+  let startYear = y;
+  let startMonth = m;
+  if (d < payDay) {
+    startMonth -= 1;
+    if (startMonth === 0) {
+      startMonth = 12;
+      startYear -= 1;
+    }
+  }
+
+  let endYear = startYear;
+  let endMonth = startMonth + 1;
+  if (endMonth === 13) {
+    endMonth = 1;
+    endYear += 1;
+  }
+
+  const startDate = new Date(startYear, startMonth - 1, payDay);
+  const endDate = new Date(endYear, endMonth - 1, payDay - 1);
+  const fmt = (dt) => dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  const key = `${startYear}-${String(startMonth).padStart(2, '0')}`;
+
+  return { key, label: `${fmt(startDate)} – ${fmt(endDate)}` };
+}
+
+/**
+ * Menampilkan ringkasan & tabel Data Gaji & Sisa per periode gaji.
+ */
+function renderDataGaji(data) {
+  if (!tabelGajiBody) return;
+  const payDay = Math.max(1, Math.min(31, Number(tanggalGajianInput?.value) || 25));
+
+  // Hitung periode berjalan berdasarkan tanggal hari ini
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const currentPeriod = getPeriodeInfo(todayStr, payDay);
+  if (infoPeriodeBerjalanEl && currentPeriod) {
+    infoPeriodeBerjalanEl.innerText = currentPeriod.label;
+  }
+
+  // Kelompokkan transaksi per periode
+  const groups = {};
+  data.forEach((item) => {
+    const info = getPeriodeInfo(item.tanggal, payDay);
+    if (!info) return;
+    if (!groups[info.key]) {
+      groups[info.key] = { key: info.key, label: info.label, gaji: 0, masukLain: 0, keluar: 0 };
+    }
+
+    const nominal = Number(item.nominal) || 0;
+    const kat = String(item.kategori || '').trim().toLowerCase();
+    if (isPemasukan(item.tipe)) {
+      if (kat === 'gaji') groups[info.key].gaji += nominal;
+      else groups[info.key].masukLain += nominal;
+    } else {
+      groups[info.key].keluar += nominal;
+    }
+  });
+
+  // Update kartu periode berjalan
+  const curr = (currentPeriod && groups[currentPeriod.key]) || { gaji: 0, masukLain: 0, keluar: 0 };
+  const sisaCurr = (curr.gaji + curr.masukLain) - curr.keluar;
+  const basisCurr = curr.gaji > 0 ? curr.gaji : (curr.gaji + curr.masukLain);
+  const persenCurr = basisCurr > 0 ? Math.round((sisaCurr / basisCurr) * 100) : 0;
+
+  if (gajiPeriodeIniEl) gajiPeriodeIniEl.innerText = formatRupiah(curr.gaji);
+  if (keluarPeriodeIniEl) keluarPeriodeIniEl.innerText = formatRupiah(curr.keluar);
+  if (sisaPeriodeIniEl) {
+    sisaPeriodeIniEl.innerText = formatRupiah(sisaCurr);
+    sisaPeriodeIniEl.className = `mb-0 fw-bold ${sisaCurr >= 0 ? 'text-primary' : 'text-danger'}`;
+  }
+  if (persenSaveIniEl) persenSaveIniEl.innerText = `${persenCurr}% tersisa`;
+
+  // Render tabel per periode (terbaru di atas)
+  const sorted = Object.values(groups).sort((a, b) => b.key.localeCompare(a.key));
+  tabelGajiBody.innerHTML = '';
+
+  if (!sorted.length) {
+    tabelGajiBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Belum ada data transaksi.</td></tr>';
+    if (totalSaveSemuaEl) totalSaveSemuaEl.innerText = formatRupiah(0);
+    return;
+  }
+
+  let totalSave = 0;
+  sorted.forEach((p) => {
+    const sisa = (p.gaji + p.masukLain) - p.keluar;
+    totalSave += sisa;
+    const basis = p.gaji > 0 ? p.gaji : (p.gaji + p.masukLain);
+    const persen = basis > 0 ? Math.round((sisa / basis) * 100) : 0;
+    const badgeCls = sisa >= 0 ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="fw-semibold">${escapeHtml(p.label)}</td>
+      <td class="text-end text-success fw-semibold">${formatRupiah(p.gaji)}</td>
+      <td class="text-end text-muted">${formatRupiah(p.masukLain)}</td>
+      <td class="text-end text-danger">${formatRupiah(p.keluar)}</td>
+      <td class="text-end fw-bold ${sisa >= 0 ? 'text-primary' : 'text-danger'}">${formatRupiah(sisa)}</td>
+      <td class="text-center"><span class="badge ${badgeCls}">${persen}%</span></td>
+    `;
+    tabelGajiBody.appendChild(tr);
+  });
+
+  if (totalSaveSemuaEl) totalSaveSemuaEl.innerText = formatRupiah(totalSave);
 }
 
 /**
@@ -325,11 +449,10 @@ form.addEventListener('submit', async (e) => {
  * Membuka modal Edit dengan data transaksi yang dipilih.
  */
 function bukaModalEdit(item) {
-  const kategoriSaatIni = getKategoriItem(item);
   editIdInput.value = item.id;
   editTanggalInput.value = item.tanggal;
   editTipeInput.value = isPemasukan(item.tipe) ? 'Masuk' : 'Keluar';
-  updateKategoriOptions(editTipeInput, editKategoriInput, kategoriSaatIni === '-' ? '' : kategoriSaatIni);
+  updateKategoriOptions(editTipeInput, editKategoriInput, item.kategori);
   editNominalInput.value = Number(item.nominal) || 0;
   editKeteranganInput.value = item.keterangan || '';
   editBuktiInput.value = '';
