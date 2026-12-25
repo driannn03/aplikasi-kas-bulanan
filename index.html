@@ -42,6 +42,23 @@
   <!-- Notifikasi Inline -->
   <div id="notifArea"></div>
 
+  <!-- Navigasi Tab Utama -->
+  <ul class="nav nav-pills nav-fill bg-white p-2 rounded-3 shadow-sm mb-4" id="mainTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active fw-semibold" id="tab-kas-btn" data-bs-toggle="pill" data-bs-target="#tab-kas" type="button" role="tab">
+        Catatan Kas
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link fw-semibold" id="tab-gaji-btn" data-bs-toggle="pill" data-bs-target="#tab-gaji" type="button" role="tab">
+        Data Gaji &amp; Sisa
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="mainTabsContent">
+    <!-- TAB 1: CATATAN KAS -->
+    <div class="tab-pane fade show active" id="tab-kas" role="tabpanel">
   <!-- Form Tambah Transaksi -->
   <div class="card card-summary p-4 mb-4">
     <h5 class="mb-3">Tambah Transaksi Baru</h5>
@@ -104,6 +121,82 @@
       </table>
     </div>
   </div>
+    </div> <!-- /#tab-kas -->
+
+    <!-- TAB 2: DATA GAJI & SISA -->
+    <div class="tab-pane fade" id="tab-gaji" role="tabpanel">
+      <!-- Pengaturan Tanggal Gajian -->
+      <div class="card card-summary p-4 mb-4">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-5">
+            <label for="tanggalGajian" class="form-label fw-semibold">Tanggal Gajian Tiap Bulan</label>
+            <div class="input-group">
+              <span class="input-group-text">Tgl</span>
+              <input type="number" id="tanggalGajian" class="form-control" min="1" max="31" value="25">
+            </div>
+            <small class="text-muted">Periode dihitung dari tanggal gajian sampai H-1 gajian berikutnya.</small>
+          </div>
+          <div class="col-md-7 text-md-end">
+            <div class="p-2 px-3 rounded bg-light d-inline-block text-start">
+              <small class="text-muted d-block">Periode Gaji Berjalan</small>
+              <span id="infoPeriodeBerjalan" class="fw-bold text-primary">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Periode Gaji Berjalan -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <div class="card card-summary bg-white p-3 border-start border-success border-4">
+            <small class="text-muted">Gaji Periode Ini</small>
+            <h4 id="gajiPeriodeIni" class="mb-0 fw-bold text-success">Rp 0</h4>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card card-summary bg-white p-3 border-start border-danger border-4">
+            <small class="text-muted">Pengeluaran Periode Ini</small>
+            <h4 id="keluarPeriodeIni" class="mb-0 fw-bold text-danger">Rp 0</h4>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card card-summary bg-white p-3 border-start border-primary border-4">
+            <small class="text-muted">Sisa / Save Periode Ini</small>
+            <h4 id="sisaPeriodeIni" class="mb-0 fw-bold text-primary">Rp 0</h4>
+            <small id="persenSaveIni" class="text-muted">0% tersisa</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Riwayat Data Gaji & Sisa Per Periode -->
+      <div class="table-container">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h5 class="mb-0">Riwayat Gaji &amp; Sisa Per Periode</h5>
+          <span class="badge bg-info-subtle text-info-emphasis">Total Save: <span id="totalSaveSemua">Rp 0</span></span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Periode</th>
+                <th class="text-end">Gaji Masuk</th>
+                <th class="text-end">Pemasukan Lain</th>
+                <th class="text-end">Total Keluar</th>
+                <th class="text-end">Sisa / Save</th>
+                <th class="text-center">% Save</th>
+              </tr>
+            </thead>
+            <tbody id="tabelGajiBody">
+              <tr><td colspan="6" class="text-center text-muted">Belum ada data gaji.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <small class="text-muted d-block mt-2">
+          *Data diambil otomatis dari transaksi berkategori <strong>Gaji</strong> dan seluruh pengeluaran pada rentang tanggal periode tersebut.
+        </small>
+      </div>
+    </div> <!-- /#tab-gaji -->
+  </div> <!-- /.tab-content -->
 </div>
 
 <!-- Modal Edit Transaksi -->
@@ -173,6 +266,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
