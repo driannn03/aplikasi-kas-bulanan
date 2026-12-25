@@ -3,7 +3,7 @@
  * Fitur: Kategori Dinamis, Upload Gambar/Struk (Base64), Edit & Hapus Transaksi (Bootstrap Modal)
  */
 
-const API_URL = 'https://script.google.com/macros/s/AKfycbxamwhZKS9R2VvQqwZs_vvv03tDxADWiKNil8S0Kn8YGlQgBzZHFeWCqpg2NSDurUkkcA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyJ1LzcP6XHUN6xuLwfKJpoMVHO4NT1AoLXBEiYfHEHtqY1oxt6aREFh7R9e3_DsusIEA/exec';
 
 // Daftar Kategori berdasarkan Tipe Transaksi
 const KATEGORI_LIST = {
