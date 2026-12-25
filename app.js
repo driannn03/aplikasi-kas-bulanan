@@ -62,9 +62,29 @@ const btnConfirmDelete = document.getElementById('btnConfirmDelete');
 let dataTransaksi = [];
 let pendingDeleteId = null;
 
+// Lepas fokus sebelum modal ditutup agar tidak memicu warning aria-hidden
+[editModalEl, deleteModalEl].forEach((modalEl) => {
+  if (modalEl) {
+    modalEl.addEventListener('hide.bs.modal', () => {
+      if (document.activeElement && modalEl.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    });
+  }
+});
+
 // Set tanggal hari ini secara default
 if (tanggalInput) {
   tanggalInput.valueAsDate = new Date();
+}
+
+/**
+ * Mengambil nilai kategori secara aman (mendukung variasi huruf besar/kecil).
+ */
+function getKategoriItem(item) {
+  const raw = item?.kategori ?? item?.Kategori ?? '';
+  const cleaned = String(raw).trim();
+  return cleaned || '-';
 }
 
 /**
@@ -217,6 +237,7 @@ function renderData(data) {
     data.forEach((item) => {
       const nominal = Number(item.nominal) || 0;
       const pemasukan = isPemasukan(item.tipe);
+      const kategori = getKategoriItem(item);
 
       if (pemasukan) masuk += nominal;
       else keluar += nominal;
@@ -230,7 +251,7 @@ function renderData(data) {
       tr.innerHTML = `
         <td>${escapeHtml(item.tanggal)}</td>
         <td><span class="badge ${badgeClass}">${escapeHtml(item.tipe)}</span></td>
-        <td><span class="badge badge-kategori">${escapeHtml(item.kategori || '-')}</span></td>
+        <td><span class="badge badge-kategori">${escapeHtml(kategori)}</span></td>
         <td>${escapeHtml(item.keterangan)}</td>
         <td class="text-end fw-semibold">${formatRupiah(nominal)}</td>
         <td class="text-center">${buktiHtml}</td>
@@ -304,10 +325,11 @@ form.addEventListener('submit', async (e) => {
  * Membuka modal Edit dengan data transaksi yang dipilih.
  */
 function bukaModalEdit(item) {
+  const kategoriSaatIni = getKategoriItem(item);
   editIdInput.value = item.id;
   editTanggalInput.value = item.tanggal;
   editTipeInput.value = isPemasukan(item.tipe) ? 'Masuk' : 'Keluar';
-  updateKategoriOptions(editTipeInput, editKategoriInput, item.kategori);
+  updateKategoriOptions(editTipeInput, editKategoriInput, kategoriSaatIni === '-' ? '' : kategoriSaatIni);
   editNominalInput.value = Number(item.nominal) || 0;
   editKeteranganInput.value = item.keterangan || '';
   editBuktiInput.value = '';
